@@ -5,7 +5,6 @@ import {
   Marker,
   Popup,
   Polyline,
-  Polygon,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
