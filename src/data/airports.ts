@@ -42,6 +42,9 @@ export const AIRPORTS: Airport[] = [
   { iata: "ANC", name: "Ted Stevens Anchorage International", city: "Anchorage", country: "USA", lat: 61.1744, lng: -149.9961 },
   { iata: "AUS", name: "Austin–Bergstrom International", city: "Austin", country: "USA", lat: 30.1975, lng: -97.6664 },
   { iata: "BNA", name: "Nashville International", city: "Nashville", country: "USA", lat: 36.1263, lng: -86.6774 },
+  { iata: "MSY", name: "Louis Armstrong New Orleans International", city: "New Orleans", country: "USA", lat: 29.9934, lng: -90.258 },
+  { iata: "JAN", name: "Jackson–Medgar Wiley Evers International", city: "Jackson", country: "USA", lat: 32.3112, lng: -90.0759 },
+  { iata: "BUF", name: "Buffalo Niagara International", city: "Buffalo", country: "USA", lat: 42.9405, lng: -78.7322 },
 
   // Canada
   { iata: "YYZ", name: "Toronto Pearson International", city: "Toronto", country: "Canada", lat: 43.6777, lng: -79.6248 },
