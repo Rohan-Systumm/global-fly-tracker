@@ -132,27 +132,8 @@ export default function AirportMap() {
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
 
-        {/* Mask disputed dashed borders inside the Kashmir region (baked into raster
-            tiles) by filling it with the basemap land color, then redraw India's
-            border solidly around the full claimed territory. */}
-        <Polygon
-          positions={KASHMIR_CLAIM}
-          pathOptions={{
-            fillColor: "#f4f1ea",
-            fillOpacity: 1,
-            color: "#f4f1ea",
-            weight: 0,
-          }}
-        />
-        <Polygon
-          positions={KASHMIR_CLAIM}
-          pathOptions={{
-            fill: false,
-            color: "#7a7368",
-            weight: 0.8,
-            opacity: 0.9,
-          }}
-        />
+
+
 
         <FlyTo target={flyTarget} />
 
