@@ -42,6 +42,9 @@ export const AIRPORTS: Airport[] = [
   { iata: "ANC", name: "Ted Stevens Anchorage International", city: "Anchorage", country: "USA", lat: 61.1744, lng: -149.9961 },
   { iata: "AUS", name: "Austin–Bergstrom International", city: "Austin", country: "USA", lat: 30.1975, lng: -97.6664 },
   { iata: "BNA", name: "Nashville International", city: "Nashville", country: "USA", lat: 36.1263, lng: -86.6774 },
+  { iata: "MSY", name: "Louis Armstrong New Orleans International", city: "New Orleans", country: "USA", lat: 29.9934, lng: -90.258 },
+  { iata: "JAN", name: "Jackson–Medgar Wiley Evers International", city: "Jackson", country: "USA", lat: 32.3112, lng: -90.0759 },
+  { iata: "BUF", name: "Buffalo Niagara International", city: "Buffalo", country: "USA", lat: 42.9405, lng: -78.7322 },
 
   // Canada
   { iata: "YYZ", name: "Toronto Pearson International", city: "Toronto", country: "Canada", lat: 43.6777, lng: -79.6248 },
@@ -118,6 +121,10 @@ export const AIRPORTS: Airport[] = [
   { iata: "BLR", name: "Kempegowda International", city: "Bengaluru", country: "India", lat: 13.1986, lng: 77.7066 },
   { iata: "MAA", name: "Chennai International", city: "Chennai", country: "India", lat: 12.9941, lng: 80.1709 },
   { iata: "HYD", name: "Rajiv Gandhi International", city: "Hyderabad", country: "India", lat: 17.2403, lng: 78.4294 },
+  { iata: "GOI", name: "Goa International (Dabolim)", city: "Goa", country: "India", lat: 15.3808, lng: 73.8314 },
+  { iata: "JDH", name: "Jodhpur Airport", city: "Jodhpur", country: "India", lat: 26.2511, lng: 73.0489 },
+  { iata: "PNQ", name: "Pune Airport", city: "Pune", country: "India", lat: 18.5821, lng: 73.9197 },
+  { iata: "GAU", name: "Lokpriya Gopinath Bordoloi International", city: "Guwahati", country: "India", lat: 26.1061, lng: 91.5859 },
   { iata: "SGN", name: "Tan Son Nhat International", city: "Ho Chi Minh City", country: "Vietnam", lat: 10.8188, lng: 106.652 },
 
   // Oceania

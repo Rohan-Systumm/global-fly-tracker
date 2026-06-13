@@ -5,7 +5,6 @@ import {
   Marker,
   Popup,
   Polyline,
-  Polygon,
   useMap,
 } from "react-leaflet";
 import L from "leaflet";
@@ -15,23 +14,6 @@ import { AIRPORTS, type Airport } from "@/data/airports";
 const STORAGE_KEY = "visited-airports-v1";
 const HOME_KEY = "home-airport-v1";
 
-// Approx polygon of the full territory of Jammu & Kashmir + Ladakh as claimed by India
-// (includes PoK and Aksai Chin). Used to mask the disputed dashed borders that are
-// baked into the raster basemap tiles, and to redraw India's border solidly around it.
-const KASHMIR_CLAIM: [number, number][] = [
-  [37.08, 74.5],
-  [37.05, 76.6],
-  [36.2, 77.8],
-  [35.6, 80.3],
-  [34.3, 79.5],
-  [33.2, 78.8],
-  [32.3, 78.5],
-  [32.5, 75.6],
-  [33.4, 74.0],
-  [34.65, 73.5],
-  [35.8, 73.7],
-  [36.85, 74.05],
-];
 
 function makeIcon(visited: boolean, isHome: boolean) {
   const color = isHome ? "#2563eb" : visited ? "#16a34a" : "#ef4444";
@@ -150,27 +132,8 @@ export default function AirportMap() {
           url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
         />
 
-        {/* Mask disputed dashed borders inside the Kashmir region (baked into raster
-            tiles) by filling it with the basemap land color, then redraw India's
-            border solidly around the full claimed territory. */}
-        <Polygon
-          positions={KASHMIR_CLAIM}
-          pathOptions={{
-            fillColor: "#f4f1ea",
-            fillOpacity: 1,
-            color: "#f4f1ea",
-            weight: 0,
-          }}
-        />
-        <Polygon
-          positions={KASHMIR_CLAIM}
-          pathOptions={{
-            fill: false,
-            color: "#7a7368",
-            weight: 0.8,
-            opacity: 0.9,
-          }}
-        />
+
+
 
         <FlyTo target={flyTarget} />
 
