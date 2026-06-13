@@ -14,23 +14,6 @@ import { AIRPORTS, type Airport } from "@/data/airports";
 const STORAGE_KEY = "visited-airports-v1";
 const HOME_KEY = "home-airport-v1";
 
-// Approx polygon of the full territory of Jammu & Kashmir + Ladakh as claimed by India
-// (includes PoK and Aksai Chin). Used to mask the disputed dashed borders that are
-// baked into the raster basemap tiles, and to redraw India's border solidly around it.
-const KASHMIR_CLAIM: [number, number][] = [
-  [37.08, 74.5],
-  [37.05, 76.6],
-  [36.2, 77.8],
-  [35.6, 80.3],
-  [34.3, 79.5],
-  [33.2, 78.8],
-  [32.3, 78.5],
-  [32.5, 75.6],
-  [33.4, 74.0],
-  [34.65, 73.5],
-  [35.8, 73.7],
-  [36.85, 74.05],
-];
 
 function makeIcon(visited: boolean, isHome: boolean) {
   const color = isHome ? "#2563eb" : visited ? "#16a34a" : "#ef4444";
