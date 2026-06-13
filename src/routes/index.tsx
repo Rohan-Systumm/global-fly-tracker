@@ -1,29 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
+
+const AirportMap = lazy(() => import("@/components/AirportMap"));
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "Airport Passport — Map the airports you've visited" },
+      {
+        name: "description",
+        content:
+          "Interactive world map of major international airports. Tap a pin to mark airports you've visited and track your travel passport.",
+      },
+      { property: "og:title", content: "Airport Passport" },
+      {
+        property: "og:description",
+        content: "Mark every major international airport you've ever visited on a world map.",
+      },
     ],
   }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
+    <Suspense
+      fallback={
+        <div className="flex h-screen w-screen items-center justify-center bg-[#aadaff] text-slate-700">
+          Loading map…
+        </div>
+      }
     >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+      <AirportMap />
+    </Suspense>
   );
 }
