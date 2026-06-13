@@ -121,6 +121,10 @@ export const AIRPORTS: Airport[] = [
   { iata: "BLR", name: "Kempegowda International", city: "Bengaluru", country: "India", lat: 13.1986, lng: 77.7066 },
   { iata: "MAA", name: "Chennai International", city: "Chennai", country: "India", lat: 12.9941, lng: 80.1709 },
   { iata: "HYD", name: "Rajiv Gandhi International", city: "Hyderabad", country: "India", lat: 17.2403, lng: 78.4294 },
+  { iata: "GOI", name: "Goa International (Dabolim)", city: "Goa", country: "India", lat: 15.3808, lng: 73.8314 },
+  { iata: "JDH", name: "Jodhpur Airport", city: "Jodhpur", country: "India", lat: 26.2511, lng: 73.0489 },
+  { iata: "PNQ", name: "Pune Airport", city: "Pune", country: "India", lat: 18.5821, lng: 73.9197 },
+  { iata: "GAU", name: "Lokpriya Gopinath Bordoloi International", city: "Guwahati", country: "India", lat: 26.1061, lng: 91.5859 },
   { iata: "SGN", name: "Tan Son Nhat International", city: "Ho Chi Minh City", country: "Vietnam", lat: 10.8188, lng: 106.652 },
 
   // Oceania
