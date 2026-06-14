@@ -49,6 +49,7 @@ function FlyTo({ target }: { target: Airport | null }) {
 export default function AirportMap() {
   const [visited, setVisited] = useState<Set<string>>(new Set());
   const [home, setHome] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [search, setSearch] = useState("");
   const [flyTarget, setFlyTarget] = useState<Airport | null>(null);
 
@@ -59,16 +60,19 @@ export default function AirportMap() {
       const h = localStorage.getItem(HOME_KEY);
       if (h) setHome(h);
     } catch {}
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
+    if (!loaded) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...visited]));
-  }, [visited]);
+  }, [visited, loaded]);
 
   useEffect(() => {
+    if (!loaded) return;
     if (home) localStorage.setItem(HOME_KEY, home);
     else localStorage.removeItem(HOME_KEY);
-  }, [home]);
+  }, [home, loaded]);
 
   const toggle = (iata: string) =>
     setVisited((prev) => {
