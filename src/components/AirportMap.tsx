@@ -132,8 +132,8 @@ export default function AirportMap() {
         style={{ background: "#aadaff" }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://about.mappls.com/">Mappls</a>'
+          url="https://apis.mappls.com/advancedmaps/v1/fpbrburmkjdsyvqcgvfupigdtjqkknrpepss/still_image/{z}/{x}/{y}.png"
         />
 
 
