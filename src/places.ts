@@ -4,6 +4,8 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import usAtlas from "us-atlas/states-10m.json";
 import worldAtlas from "world-atlas/countries-50m.json";
 import airportRows from "./data/airports.json";
+import canada from "./data/canada.json";
+import centers from "./data/centers.json";
 import cityRows from "./data/cities.json";
 
 export type Kind = "airports" | "states" | "cities";
@@ -13,7 +15,7 @@ export type Place = {
   kind: Kind;
   id: string;
   name: string;
-  /** City and state for an airport, state or country for a city. */
+  /** City and state for an airport, state or country for a city, "Canada" for a province. */
   area: string;
   lat: number;
   lng: number;
@@ -28,17 +30,26 @@ function shapes(atlas: unknown, object: string): Shapes {
 
 const DC = "11";
 const all = shapes(usAtlas, "states");
-/** The 50 states and Washington, D.C. Ids above 56 are territories. */
+const canadian = (canada as unknown as Shapes).features;
+const TERRITORIES = ["CA-YT", "CA-NT", "CA-NU"];
+const isProvince = (id: string) => id.startsWith("CA-");
+/** The 50 states, Washington, D.C. and the 10 provinces. US ids above 56 are territories. */
 export const stateShapes: Shapes = {
   ...all,
-  features: all.features.filter((f) => Number(f.id) <= 56),
+  features: [
+    ...all.features.filter((f) => Number(f.id) <= 56),
+    ...canadian.filter((f) => !TERRITORIES.includes(String(f.id))),
+  ],
 };
 
 const world = shapes(worldAtlas, "countries");
-/** Every country but the US, which is drawn from the state shapes instead. */
+/** Land that can't be marked: the northern territories and every country but the US and Canada. */
 export const countryShapes: Shapes = {
   ...world,
-  features: world.features.filter((f) => f.id !== "840" && f.id !== "010"),
+  features: [
+    ...world.features.filter((f) => !["840", "124", "010"].includes(String(f.id))),
+    ...canadian.filter((f) => TERRITORIES.includes(String(f.id))),
+  ],
 };
 
 const points = (kind: Kind, rows: unknown) =>
@@ -53,7 +64,9 @@ export const places: Record<Kind, Place[]> = {
   states: stateShapes.features
     .map((f): Place => {
       const id = String(f.id);
-      return { kind: "states", id, name: f.properties.name, area: "", lat: 0, lng: 0 };
+      const [lat, lng] = (centers as unknown as Record<string, [number, number]>)[id];
+      const area = isProvince(id) ? "Canada" : "";
+      return { kind: "states", id, name: f.properties.name, area, lat, lng };
     })
     .sort((a, b) => a.name.localeCompare(b.name)),
 };
@@ -65,7 +78,15 @@ const index = Object.fromEntries(
 export const findPlace = (kind: Kind, id: string) => index[kind].get(id);
 
 /** D.C. can be marked, but it isn't one of the 50. */
-export const countStates = (ids: string[]) => ids.filter((id) => id !== DC).length;
+export const countStates = (ids: string[]) => ids.filter((id) => id !== DC && !isProvince(id)).length;
+export const countProvinces = (ids: string[]) => ids.filter(isProvince).length;
+
+const firstOf = (kind: Kind) => {
+  const waiting = new Set(places.states.map((s) => s.name));
+  return places[kind].filter((p) => waiting.delete(p.area.split(", ").at(-1)!));
+};
+/** The main airport and biggest city of each state and province. They get a dot before anything else. */
+export const leads = { airports: firstOf("airports"), cities: firstOf("cities") };
 
 export const label = (p: Place) =>
   p.kind === "airports" ? `${p.id}, ${p.name}` : p.area ? `${p.name}, ${p.area}` : p.name;

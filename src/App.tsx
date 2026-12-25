@@ -1,18 +1,30 @@
 import { useMemo, useRef, useState } from "react";
-import { countStates, findPlace, KINDS, label, places, search, type Kind, type Place } from "./places";
+import {
+  countProvinces,
+  countStates,
+  findPlace,
+  KINDS,
+  label,
+  search,
+  type Kind,
+  type Place,
+} from "./places";
 import TravelMap from "./TravelMap";
-import { parseTravels, useTravels } from "./travels";
+import { merge, parseTravels, useTravels, type Travels } from "./travels";
 
 const TITLE: Record<Kind, string> = { airports: "Airports", states: "States", cities: "Cities" };
 const ONE: Record<Kind, string> = { airports: "Airport", states: "State", cities: "City" };
+const tagFor = (p: Place) => (p.kind === "states" && p.area ? "Province" : ONE[p.kind]);
 const HINT: Record<Kind, string> = {
   airports: "Click an airport on the map to add it. Zoom in to see smaller ones.",
-  states: "Click a state on the map to add it.",
+  states: "Click a state or province on the map to add it.",
   cities: "Click a city on the map to add it. Zoom in to see smaller ones.",
 };
 
-export default function App() {
-  const { travels, update, saveFailed } = useTravels();
+type Props = { published: Travels | null; editable: boolean };
+
+export default function App({ published, editable }: Props) {
+  const { travels, update, saveFailed } = useTravels(published, editable);
   const [mode, setMode] = useState<Kind>("airports");
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<{ place: Place } | null>(null);
@@ -22,8 +34,10 @@ export default function App() {
   const results = useMemo(() => search(query), [query]);
   const visited = travels[mode].map((id) => findPlace(mode, id)!).reverse();
   const has = (p: Place) => travels[p.kind].includes(p.id);
+  const stateCount = countStates(travels.states);
+  const provinceCount = countProvinces(travels.states);
   const count = (kind: Kind) =>
-    kind === "states" ? countStates(travels.states) : travels[kind].length;
+    kind === "states" ? stateCount + provinceCount : travels[kind].length;
   const total = KINDS.reduce((sum, kind) => sum + travels[kind].length, 0);
 
   const toggle = (place: Place) => {
@@ -54,12 +68,7 @@ export default function App() {
   const restore = async (backup: File) => {
     try {
       const saved = parseTravels(await backup.text());
-      const merge = (kind: Kind, now: string[]) => [...new Set([...now, ...saved[kind]])];
-      update((now) => ({
-        airports: merge("airports", now.airports),
-        states: merge("states", now.states),
-        cities: merge("cities", now.cities),
-      }));
+      update((now) => merge(now, saved));
       setMessage({ text: "Backup restored. Places already on the map were kept." });
     } catch {
       setMessage({ text: "That file isn't a backup from this map. Nothing was changed." });
@@ -67,11 +76,11 @@ export default function App() {
   };
 
   return (
-    <main className="app">
-      <section className="panel">
+    <div className="tm">
+      <section className="tm-panel">
         <h1>Where I've been</h1>
 
-        <div className="tabs" role="group" aria-label="What to add">
+        <div className="tm-tabs" role="group" aria-label="Kind of place">
           {KINDS.map((kind) => (
             <button key={kind} aria-pressed={mode === kind} onClick={() => setMode(kind)}>
               <strong>{count(kind)}</strong>
@@ -80,22 +89,24 @@ export default function App() {
           ))}
         </div>
 
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name or airport code"
-          aria-label="Search airports, states and cities"
-        />
+        {editable && (
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name or airport code"
+            aria-label="Search airports, states, provinces and cities"
+          />
+        )}
 
-        <div className="list">
+        <div className="tm-list">
           {query.trim() ? (
             results.length ? (
               <ul>
                 {results.map((p) => (
-                  <Row key={p.kind + p.id} place={p} tag={ONE[p.kind]} onShow={show}>
+                  <Row key={p.kind + p.id} place={p} tag={tagFor(p)} onShow={show}>
                     <button
-                      className={has(p) ? "" : "add"}
+                      className={has(p) ? "" : "tm-add"}
                       aria-label={`${has(p) ? "Remove" : "Add"} ${label(p)}`}
                       onClick={() => {
                         if (!has(p)) show(p);
@@ -112,16 +123,21 @@ export default function App() {
             )
           ) : (
             <>
-              <p>{HINT[mode]}</p>
+              {editable && <p>{HINT[mode]}</p>}
+              {!editable && visited.length === 0 && <p>Nothing marked here yet.</p>}
               {mode === "states" && travels.states.length > 0 && (
-                <p>{places.states.length - 1 - count("states")} of 50 to go.</p>
+                <p>
+                  {stateCount} of 50 states, {provinceCount} of 10 provinces.
+                </p>
               )}
               <ul>
                 {visited.map((p) => (
                   <Row key={p.id} place={p} onShow={show}>
-                    <button aria-label={`Remove ${label(p)}`} onClick={() => toggle(p)}>
-                      Remove
-                    </button>
+                    {editable && (
+                      <button aria-label={`Remove ${label(p)}`} onClick={() => toggle(p)}>
+                        Remove
+                      </button>
+                    )}
                   </Row>
                 ))}
               </ul>
@@ -129,16 +145,20 @@ export default function App() {
           )}
         </div>
 
-        <footer>
+        {editable && <div className="tm-save">
           {saveFailed ? (
             <p role="alert">
               This browser isn't letting the map save. Download a backup before you close the page.
             </p>
           ) : (
-            <p>Saved in this browser only.</p>
+            <p>
+              {published
+                ? "Only you see these edits until you publish the downloaded file."
+                : "Saved in this browser only."}
+            </p>
           )}
           <button onClick={download} disabled={total === 0}>
-            Download backup
+            {published ? "Download travels.json" : "Download backup"}
           </button>
           <button onClick={() => file.current!.click()}>Restore</button>
           <input
@@ -152,12 +172,12 @@ export default function App() {
               if (backup) void restore(backup);
             }}
           />
-        </footer>
+        </div>}
       </section>
 
-      <div className="stage">
-        <TravelMap travels={travels} mode={mode} target={target} onToggle={toggle} />
-        <div className="message" role="status">
+      <div className="tm-stage">
+        <TravelMap travels={travels} mode={mode} editable={editable} target={target} onToggle={toggle} />
+        <div className="tm-message" role="status">
           {message && (
             <p>
               {message.text}
@@ -166,7 +186,7 @@ export default function App() {
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -180,7 +200,7 @@ function Row(props: {
   const detail = [tag, place.area].filter(Boolean).join(" in ");
   return (
     <li>
-      <button className="where" onClick={() => onShow(place)}>
+      <button className="tm-where" onClick={() => onShow(place)}>
         <b>{place.kind === "airports" ? `${place.id} ${place.name}` : place.name}</b>
         {detail && <span>{detail}</span>}
       </button>

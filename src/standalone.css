@@ -1,0 +1,20 @@
+/* Used only when the app runs on its own. The portfolio supplies the same names in its site.css. */
+@font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Abril Fatface";src:url(fonts/abril-fatface.woff2) format("woff2");font-weight:400;font-display:swap}
+
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#12263a, #f4efe2);
+  --ink-soft: light-dark(#4a5b6b, #b3c0c8);
+  --water: light-dark(#a9d0da, #123a4d);
+  --water-ink: light-dark(#33506a, #9cc6d6);
+  --land: light-dark(#eef1e4, #1f2e33);
+  --paper: light-dark(#fff, #0d1a24);
+  --road: light-dark(#c0261c, #ff7352);
+  --road-dark: light-dark(#a81d14, #ff9478);
+  --border: light-dark(#b9c2ae, #40535a);
+  --radius: 4px;
+}
+
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.45 Outfit, "Segoe UI", sans-serif; }
+#travel-map { height: 100dvh; }
