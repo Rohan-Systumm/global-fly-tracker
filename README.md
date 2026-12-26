@@ -1,6 +1,6 @@
 # Where I've been
 
-A click-to-mark travel map for the airports, US states, Canadian provinces and cities you've been to.
+A click-to-mark travel map for the airports, US and Indian states, Canadian provinces and cities you've been to.
 Save it as a picture, and load that same picture later to carry on.
 
 **[See mine and make your own](https://rohan-systumm.github.io/portfolio/maps.html)**
@@ -9,8 +9,8 @@ Save it as a picture, and load that same picture later to carry on.
 
 ## What it does
 
-- **Three kinds of places:** about 3,200 airports with scheduled flights, the 50 states, D.C. and the
-  10 provinces, and about 3,400 cities worldwide. Pick a tab, then click the map.
+- **Three kinds of places:** about 3,200 airports with scheduled flights, the 50 US states and D.C.,
+  Canada's 10 provinces, India's 28 states and 8 union territories, and about 3,500 cities worldwide. Pick a tab, then click the map.
 - **Search** by name or airport code.
 - **Save as PNG:** a picture of your map with a list of every place on it. Your marked places are stored
   inside the file, so **Load saved map** can bring it back on any device. Keep the original file, because

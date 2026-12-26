@@ -7,6 +7,7 @@ import airportRows from "./data/airports.json";
 import canada from "./data/canada.json";
 import centers from "./data/centers.json";
 import cityRows from "./data/cities.json";
+import india from "./data/india.json";
 import southAsia from "./data/south-asia.json";
 
 export type Kind = "airports" | "states" | "cities";
@@ -16,7 +17,7 @@ export type Place = {
   kind: Kind;
   id: string;
   name: string;
-  /** City and state for an airport, state or country for a city, "Canada" for a province. */
+  /** City and state for an airport, state or country for a city, "Canada" or "India" for their states. */
   area: string;
   lat: number;
   lng: number;
@@ -45,20 +46,23 @@ const all = shapes(usAtlas, "states");
 const canadian = (canada as unknown as Shapes).features;
 const TERRITORIES = ["CA-YT", "CA-NT", "CA-NU"];
 const isProvince = (id: string) => id.startsWith("CA-");
-/** The 50 states, Washington, D.C. and the 10 provinces. US ids above 56 are territories. */
+const UNION_TERRITORIES = ["AN", "CH", "DH", "DL", "JK", "LA", "LD", "PY"].map((code) => `IN-${code}`);
+const isIndian = (id: string) => id.startsWith("IN-");
+/** The 50 states, D.C., Canada's 10 provinces and India's 36 states and union territories. US ids above 56 are territories. */
 export const stateShapes: Shapes = {
   ...all,
   features: [
     ...all.features.filter((f) => Number(f.id) <= 56),
     ...canadian.filter((f) => !TERRITORIES.includes(String(f.id))),
+    ...(india as unknown as Shapes).features,
   ],
 };
 
 const world = shapes(worldAtlas, "countries");
-/** India with all of Kashmir, and its neighbours without it. See scripts/build-data.mjs. */
+/** India's neighbours, without Kashmir. India itself is drawn state by state. See scripts/build-data.mjs. */
 const redrawn = (southAsia as unknown as Shapes).features;
-const replaced = ["840", "124", "010", ...redrawn.map((f) => String(f.id))];
-/** Land that can't be marked: the northern territories and every country but the US and Canada. */
+const replaced = ["840", "124", "356", "010", ...redrawn.map((f) => String(f.id))];
+/** Land that can't be marked: the northern territories and every country but the US, Canada and India. */
 export const countryShapes: Shapes = {
   ...world,
   features: [
@@ -83,7 +87,7 @@ export const places: Record<Kind, Place[]> = {
     .map((f): Place => {
       const id = String(f.id);
       const [lat, lng] = (centers as unknown as Record<string, [number, number]>)[id];
-      const area = isProvince(id) ? "Canada" : "";
+      const area = isProvince(id) ? "Canada" : isIndian(id) ? "India" : "";
       return { kind: "states", id, name: f.properties.name, area, lat, lng };
     })
     .sort((a, b) => a.name.localeCompare(b.name)),
@@ -96,8 +100,32 @@ const index = Object.fromEntries(
 export const findPlace = (kind: Kind, id: string) => index[kind].get(id);
 
 /** D.C. can be marked, but it isn't one of the 50. */
-export const countStates = (ids: string[]) => ids.filter((id) => id !== DC && !isProvince(id)).length;
-export const countProvinces = (ids: string[]) => ids.filter(isProvince).length;
+export const countStates = (ids: string[]) => ids.filter((id) => id !== DC).length;
+
+/** "US states: 15 of 50. Provinces: 2 of 10." Leaves out countries with nothing marked. */
+export function tally(ids: string[]) {
+  const territories = ids.filter((id) => UNION_TERRITORIES.includes(id)).length;
+  const groups: [string, number, number][] = [
+    ["US states", ids.filter((id) => id !== DC && !isProvince(id) && !isIndian(id)).length, 50],
+    ["Provinces", ids.filter(isProvince).length, 10],
+    ["Indian states", ids.filter(isIndian).length - territories, 28],
+    ["Union territories", territories, 8],
+  ];
+  return groups
+    .filter(([, count]) => count > 0)
+    .map(([name, count, all]) => `${name}: ${count} of ${all}`)
+    .join(". ");
+}
+
+const KIND_NAME: Record<Kind, string> = { airports: "Airport", states: "State", cities: "City" };
+export const kindName = (p: Place) =>
+  p.kind !== "states"
+    ? KIND_NAME[p.kind]
+    : isProvince(p.id)
+      ? "Province"
+      : UNION_TERRITORIES.includes(p.id)
+        ? "Union territory"
+        : "State";
 
 const firstOf = (kind: Kind) => {
   const waiting = new Set(places.states.map((s) => s.name));

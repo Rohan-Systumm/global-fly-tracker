@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  countProvinces,
   countStates,
   findPlace,
   KINDS,
   label,
+  kindName,
   search,
+  tally,
   type Kind,
   type Place,
 } from "./places";
@@ -14,11 +15,9 @@ import TravelMap from "./TravelMap";
 import { merge, NONE, readFile, useTravels, type Travels } from "./travels";
 
 const TITLE: Record<Kind, string> = { airports: "Airports", states: "States", cities: "Cities" };
-const ONE: Record<Kind, string> = { airports: "Airport", states: "State", cities: "City" };
-const tagFor = (p: Place) => (p.kind === "states" && p.area ? "Province" : ONE[p.kind]);
 const HINT: Record<Kind, string> = {
   airports: "Click an airport on the map to add it. Zoom in to see smaller ones.",
-  states: "Click a state or province on the map to add it.",
+  states: "Click a state, province or union territory on the map to add it. For India, search or drag the map.",
   cities: "Click a city on the map to add it. Zoom in to see smaller ones.",
 };
 
@@ -54,10 +53,8 @@ export default function App({ view, published, owner }: Props) {
   const results = useMemo(() => search(query), [query]);
   const visited = travels[mode].map((id) => findPlace(mode, id)!).reverse();
   const has = (p: Place) => travels[p.kind].includes(p.id);
-  const stateCount = countStates(travels.states);
-  const provinceCount = countProvinces(travels.states);
   const count = (kind: Kind) =>
-    kind === "states" ? stateCount + provinceCount : travels[kind].length;
+    kind === "states" ? countStates(travels.states) : travels[kind].length;
   const total = KINDS.reduce((sum, kind) => sum + travels[kind].length, 0);
 
   const mark = (place: Place, adding: boolean) => {
@@ -134,7 +131,7 @@ export default function App({ view, published, owner }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by name or airport code"
-            aria-label="Search airports, states, provinces and cities"
+            aria-label="Search airports, states, provinces, union territories and cities"
           />
         )}
 
@@ -143,7 +140,7 @@ export default function App({ view, published, owner }: Props) {
             results.length ? (
               <ul>
                 {results.map((p) => (
-                  <Row key={p.kind + p.id} place={p} tag={tagFor(p)} onShow={show}>
+                  <Row key={p.kind + p.id} place={p} tag={kindName(p)} onShow={show}>
                     <button
                       className={has(p) ? "" : "tm-add"}
                       aria-label={`${has(p) ? "Remove" : "Add"} ${label(p)}`}
@@ -164,11 +161,7 @@ export default function App({ view, published, owner }: Props) {
             <>
               {editable && <p>{HINT[mode]}</p>}
               {!editable && visited.length === 0 && <p>Nothing marked here yet.</p>}
-              {mode === "states" && travels.states.length > 0 && (
-                <p>
-                  {stateCount} of 50 states, {provinceCount} of 10 provinces.
-                </p>
-              )}
+              {mode === "states" && tally(travels.states) && <p>{tally(travels.states)}.</p>}
               <ul>
                 {visited.map((p) => (
                   <Row key={p.id} place={p} onShow={show}>

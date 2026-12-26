@@ -1,7 +1,7 @@
 import type { MultiPolygon, Polygon, Position } from "geojson";
 import lakes from "./data/lakes.json";
 import { CHECK_PATH, PLANE_PATH } from "./marks";
-import { countryShapes, countProvinces, countStates, findPlace, stateShapes, type Kind } from "./places";
+import { countryShapes, findPlace, stateShapes, tally, type Kind } from "./places";
 import { embed } from "./pngData";
 import type { Travels } from "./travels";
 
@@ -39,7 +39,7 @@ function frame(travels: Travels) {
       const shape = stateShapes.features.find((f) => String(f.id) === id)!.geometry;
       const rings = (shape.type === "Polygon" ? [shape.coordinates] : shape.coordinates).flat();
       // Alaska's last islands are past the date line, on the far side of the map.
-      for (const [lng, lat] of rings.flat()) if (lng < 0) include(lat, lng, 2);
+      for (const [lng, lat] of rings.flat()) if (lng < 0 || place.lng > 0) include(lat, lng, 2);
     }
   }
   const scale = Math.min(WIDTH / (box.east - box.west), MAP_HEIGHT / (box.north - box.south));
@@ -90,18 +90,16 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
   const fonts = [`400 96px ${DISPLAY}`, `400 28px ${TEXT}`, `700 28px ${TEXT}`];
   await Promise.all(fonts.map((font) => document.fonts.load(font)));
 
-  const states = countStates(travels.states);
-  const provinces = countProvinces(travels.states);
   const lists = [
     { kind: "airports" as const, name: `Airports: ${travels.airports.length}` },
-    { kind: "states" as const, name: `States: ${states} of 50. Provinces: ${provinces} of 10` },
+    { kind: "states" as const, name: tally(travels.states) || "States" },
     { kind: "cities" as const, name: `Cities: ${travels.cities.length}` },
   ]
     .map((list) => ({ ...list, rows: rowsFor(travels, list.kind) }))
     .filter((list) => list.rows.length > 0);
   const listHeight = (count: number) => 110 + Math.ceil(count / COLUMNS) * ROW;
   const height =
-    MAP_TOP + MAP_HEIGHT + 110 + lists.reduce((sum, list) => sum + listHeight(list.rows.length), 0);
+    MAP_TOP + MAP_HEIGHT + 180 + lists.reduce((sum, list) => sum + listHeight(list.rows.length), 0);
 
   const canvas = document.createElement("canvas");
   const shrink = Math.min(1, Math.sqrt(MAX_PIXELS / (WIDTH * height)));
@@ -115,7 +113,15 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
   c.fillRect(0, 0, WIDTH, height);
   c.fillStyle = color.ink;
   c.font = `400 104px ${DISPLAY}`;
-  c.fillText("Where I've been", MARGIN, 145);
+  const title = "Where I've been";
+  c.fillText(title, MARGIN, 145);
+  const titleEnd = MARGIN + c.measureText(title).width;
+  c.fillStyle = color.soft;
+  c.font = `400 44px ${TEXT}`;
+  // The day it was saved, in the order the visitor's own country writes it
+  const today = new Date().toLocaleDateString(undefined, { year: "numeric", month: "2-digit", day: "2-digit" });
+  c.fillText(today, titleEnd + 32, 145);
+  c.fillStyle = color.ink;
   c.textAlign = "right";
   c.font = `400 36px ${TEXT}`;
   c.fillText(TAGLINE, WIDTH - MARGIN, 145);
@@ -181,6 +187,19 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
     c.fill(new Path2D(kind === "airports" ? PLANE_PATH : CHECK_PATH));
     c.restore();
   };
+  // A marked state too small to see its color gets a check mark, like on the live map.
+  const looksTiny = (geometry: Polygon | MultiPolygon) => {
+    const pieces = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    return pieces.every(([outer]) => {
+      const xs = outer.map((point) => project(point)[0]);
+      return Math.max(...xs) - Math.min(...xs) < radius * 1.5;
+    });
+  };
+  for (const f of stateShapes.features) {
+    if (!marked.has(String(f.id)) || !looksTiny(f.geometry)) continue;
+    const place = findPlace("states", String(f.id))!;
+    mark("states", ...project([place.lng, place.lat]), radius);
+  }
   for (const kind of ["cities", "airports"] as const) {
     for (const id of travels[kind]) {
       const place = findPlace(kind, id)!;
@@ -216,13 +235,19 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
       const room = columnWidth - 30;
       c.fillStyle = color.ink;
       c.font = `700 28px ${TEXT}`;
+      const wide = c.measureText(lead).width;
+      if (wide > room) c.font = `700 ${Math.floor((28 * room) / wide)}px ${TEXT}`; // the longest state name
       const used = write(lead, x, y, room) + 12;
       c.fillStyle = color.soft;
       c.font = `400 28px ${TEXT}`;
-      if (rest) write(rest, x + used, y, room - used);
+      const fits = kind !== "states" || c.measureText(rest).width <= room - used;
+      if (rest && fits) write(rest, x + used, y, room - used);
     });
     top += listHeight(rows.length);
   }
+  c.fillStyle = color.ink;
+  c.font = `400 36px ${DISPLAY}`;
+  c.fillText("and counting", MARGIN, top + 50);
   c.fillStyle = color.soft;
   c.font = `400 22px ${TEXT}`;
   c.fillText("Map data: Natural Earth, US Census Bureau, DataMeet, OurAirports, GeoNames", MARGIN, height - 32);
