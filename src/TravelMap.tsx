@@ -84,7 +84,7 @@ export default function TravelMap({ travels, mode, editable, target, onToggle }:
     map.current = m;
     L.control
       .attribution({ prefix: false, position: "bottomright" })
-      .addAttribution("Natural Earth, US Census Bureau, OurAirports, GeoNames")
+      .addAttribution("Natural Earth, US Census Bureau, DataMeet, OurAirports, GeoNames")
       .addTo(m);
 
     const countries = L.geoJSON(countryShapes, { interactive: false, style: { className: "country" } }).addTo(m);

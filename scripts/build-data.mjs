@@ -2,6 +2,7 @@
 // Rows are in order of importance: the map shows earlier rows first when space is tight.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import polygonClipping from "polygon-clipping";
 import polylabel from "polylabel";
 import { feature } from "topojson-client";
 
@@ -14,6 +15,25 @@ const country = new Map(ourAirports("countries").map((c) => [c.code, c.name]));
 country.set("GE", "Georgia (country)"); // not the state
 const place = (cc, sub) =>
   cc === "US" || cc === "CA" ? (region.get(`${cc}-${sub}`) ?? country.get(cc)) : country.get(cc);
+
+// Jammu and Kashmir and Ladakh follow India's official boundary. Natural Earth draws the line of
+// control instead, so this region is moved from Pakistan and China to India.
+const indianStates = json("../node_modules/@paramira/geo-packs/data/countries/IND.adm1.topo.json");
+const polygons = ({ type, coordinates }) => (type === "Polygon" ? [coordinates] : coordinates);
+const kashmir = polygonClipping.union(
+  ...Object.keys(indianStates.objects)
+    .flatMap((name) => feature(indianStates, indianStates.objects[name]).features)
+    .filter((f) => /\/(jammu-and-kashmir|ladakh)$/.test(f.properties.cell))
+    .map((f) => polygons(f.geometry)),
+);
+const ringHolds = (ring, [x, y]) =>
+  ring.reduce((inside, [x1, y1], i) => {
+    const [x2, y2] = ring.at(i - 1);
+    return y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !inside : inside;
+  }, false);
+const inKashmir = (lng, lat) =>
+  kashmir.some(([outer, ...holes]) => ringHolds(outer, [lng, lat]) && !holes.some((h) => ringHolds(h, [lng, lat])));
+
 const round = (n) => Math.round(Number(n) * 1000) / 1000;
 
 const major = json("./major-airports.json");
@@ -26,7 +46,9 @@ const airports = ourAirports("airports")
   .filter((a) => a.iata_code && a.scheduled_service === "yes" && /^(large|medium)_/.test(a.type))
   .sort((a, b) => airportRank(a) - airportRank(b))
   .map((a) => {
-    const where = place(a.iso_country, a.iso_region.split("-")[1]);
+    const where = inKashmir(Number(a.longitude_deg), Number(a.latitude_deg))
+      ? "India"
+      : place(a.iso_country, a.iso_region.split("-")[1]);
     const area = [a.municipality, where].filter(Boolean).join(", ");
     return [a.iata_code, a.name, area, round(a.latitude_deg), round(a.longitude_deg)];
   });
@@ -63,7 +85,8 @@ const cities = require("all-the-cities")
   .map((c) => {
     const sub = c.country === "CA" ? province[c.adminCode] : c.adminCode;
     const [lng, lat] = c.loc.coordinates;
-    return [String(c.cityId), c.name, place(c.country, sub) ?? c.country, round(lat), round(lng)];
+    const where = inKashmir(lng, lat) ? "India" : (place(c.country, sub) ?? c.country);
+    return [String(c.cityId), c.name, where, round(lat), round(lng)];
   });
 
 for (const [name, rows] of Object.entries({ airports, cities })) {
@@ -109,6 +132,36 @@ const centers = Object.fromEntries(
   }),
 );
 
-for (const [name, data] of Object.entries({ canada, lakes, centers })) {
+// India with all of Kashmir, and its neighbours without it.
+const worldAtlas = json("../node_modules/world-atlas/countries-50m.json");
+const countries = feature(worldAtlas, worldAtlas.objects.countries).features;
+const outline = (id) => polygons(countries.find((f) => f.id === id).geometry);
+const SMALL = 0.3; // square degrees: a scrap left where the two sources disagree by a few miles
+const nearKashmir = ([outer]) => outer.every(([x, y]) => x > 72 && x < 81 && y > 32 && y < 38);
+const scraps = [];
+const neighbours = Object.entries({ Pakistan: "586", China: "156", Afghanistan: "004" }).map(([name, id]) => {
+  const pieces = polygonClipping.difference(outline(id), kashmir);
+  const isScrap = (p) => nearKashmir(p) && area(p) / 2 < SMALL;
+  scraps.push(...pieces.filter(isScrap));
+  return { id, name, pieces: pieces.filter((p) => !isScrap(p)) };
+});
+const siachen = polygons(countries.find((f) => f.properties.name === "Siachen Glacier").geometry);
+const india = polygonClipping.union(outline("356"), siachen, kashmir, ...scraps.map((p) => [p]));
+const together = polygonClipping.union(india, ...neighbours.map((n) => n.pieces), outline("762"));
+const gaps = together.flatMap(([, ...holes]) => holes).map((hole) => [hole]).filter(nearKashmir);
+const southAsia = {
+  type: "FeatureCollection",
+  features: [...neighbours, { id: "356", name: "India", pieces: polygonClipping.union(india, ...gaps.map((g) => [g])) }].map(
+    ({ id, name, pieces }) => ({
+      type: "Feature",
+      id,
+      properties: { name },
+      geometry: { type: "MultiPolygon", coordinates: roundAll(pieces) },
+    }),
+  ),
+};
+console.log(`Kashmir: ${scraps.length} scraps and ${gaps.length} gaps given to India`);
+
+for (const [name, data] of Object.entries({ canada, lakes, centers, "south-asia": southAsia })) {
   writeFileSync(new URL(`../src/data/${name}.json`, import.meta.url), `${JSON.stringify(data)}\n`);
 }

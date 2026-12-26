@@ -66,8 +66,16 @@ npm run dev
 
 Built with React, Leaflet, TypeScript and Vite.
 
+## Borders
+
+The map follows India's official boundary, so all of Jammu and Kashmir and Ladakh is drawn as part of
+India. Parts of the region are administered by Pakistan and China, and the three countries dispute it.
+Other borders are as Natural Earth draws them.
+
 ## Credits
 
-Outlines from [Natural Earth](https://www.naturalearthdata.com) and the US Census Bureau, airports from
+Outlines from [Natural Earth](https://www.naturalearthdata.com) and the US Census Bureau. Jammu and Kashmir
+and Ladakh from [DataMeet](https://datameet.org) and the Election Commission of India (CC BY 2.5 India),
+through geoBoundaries, merged into India's outline for this map. Airports from
 [OurAirports](https://ourairports.com/data/), cities from [GeoNames](https://www.geonames.org) (CC BY 4.0).
 Fonts are Abril Fatface and Outfit, both under the SIL Open Font License.

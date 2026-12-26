@@ -217,7 +217,7 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
   }
   c.fillStyle = color.soft;
   c.font = `400 22px ${TEXT}`;
-  c.fillText("Map data: Natural Earth, US Census Bureau, OurAirports, GeoNames", MARGIN, height - 32);
+  c.fillText("Map data: Natural Earth, US Census Bureau, DataMeet, OurAirports, GeoNames", MARGIN, height - 32);
 
   const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
   if (!png) throw new Error("The picture couldn't be made");

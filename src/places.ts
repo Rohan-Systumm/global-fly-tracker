@@ -7,6 +7,7 @@ import airportRows from "./data/airports.json";
 import canada from "./data/canada.json";
 import centers from "./data/centers.json";
 import cityRows from "./data/cities.json";
+import southAsia from "./data/south-asia.json";
 
 export type Kind = "airports" | "states" | "cities";
 export const KINDS: Kind[] = ["airports", "states", "cities"];
@@ -54,11 +55,17 @@ export const stateShapes: Shapes = {
 };
 
 const world = shapes(worldAtlas, "countries");
+/** India with all of Kashmir, and its neighbours without it. See scripts/build-data.mjs. */
+const redrawn = (southAsia as unknown as Shapes).features;
+const replaced = ["840", "124", "010", ...redrawn.map((f) => String(f.id))];
 /** Land that can't be marked: the northern territories and every country but the US and Canada. */
 export const countryShapes: Shapes = {
   ...world,
   features: [
-    ...world.features.filter((f) => !["840", "124", "010"].includes(String(f.id))),
+    ...world.features.filter(
+      (f) => !replaced.includes(String(f.id)) && f.properties.name !== "Siachen Glacier",
+    ),
+    ...redrawn,
     ...canadian.filter((f) => TERRITORIES.includes(String(f.id))),
   ],
 };
