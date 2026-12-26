@@ -5,6 +5,10 @@ import { countryShapes, countProvinces, countStates, findPlace, stateShapes, typ
 import { embed } from "./pngData";
 import type { Travels } from "./travels";
 
+// Printed on every saved picture. Change these if you put the map on your own site.
+const TAGLINE = "For those who love to travel -Rohan";
+const LINK = "https://rohan-systumm.github.io/portfolio/maps.html#yours";
+
 const WIDTH = 2000;
 const MAP_TOP = 220;
 const MAP_HEIGHT = 1150;
@@ -112,6 +116,10 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
   c.fillStyle = color.ink;
   c.font = `400 104px ${DISPLAY}`;
   c.fillText("Where I've been", MARGIN, 145);
+  c.textAlign = "right";
+  c.font = `400 36px ${TEXT}`;
+  c.fillText(TAGLINE, WIDTH - MARGIN, 145);
+  c.textAlign = "left";
 
   // Map
   const { project, radius } = frame(travels);
@@ -218,6 +226,10 @@ export async function drawPicture(travels: Travels, host: Element): Promise<Blob
   c.fillStyle = color.soft;
   c.font = `400 22px ${TEXT}`;
   c.fillText("Map data: Natural Earth, US Census Bureau, DataMeet, OurAirports, GeoNames", MARGIN, height - 32);
+  c.textAlign = "right";
+  c.fillStyle = color.ink;
+  c.font = `700 26px ${TEXT}`;
+  c.fillText(LINK, WIDTH - MARGIN, height - 32);
 
   const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
   if (!png) throw new Error("The picture couldn't be made");

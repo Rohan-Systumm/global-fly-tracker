@@ -44,7 +44,8 @@ npm run dev
    ```
 
 3. Define the colors and fonts from `src/standalone.css` in your site's own CSS.
-4. Open the page with `#edit` on the end of its address, mark your places, press
+4. Change `TAGLINE` and `LINK` at the top of `src/picture.ts`. They are printed on every saved PNG.
+5. Open the page with `#edit` on the end of its address, mark your places, press
    **Download travels.json**, and put that file next to the page.
 
 | Address | What it shows |
@@ -79,3 +80,7 @@ and Ladakh from [DataMeet](https://datameet.org) and the Election Commission of 
 through geoBoundaries, merged into India's outline for this map. Airports from
 [OurAirports](https://ourairports.com/data/), cities from [GeoNames](https://www.geonames.org) (CC BY 4.0).
 Fonts are Abril Fatface and Outfit, both under the SIL Open Font License.
+
+## License
+
+The code is under the [MIT License](LICENSE). The map data and fonts keep the licenses listed above.
