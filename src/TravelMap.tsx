@@ -2,6 +2,7 @@ import L from "leaflet";
 import { useEffect, useRef } from "react";
 import type { GeoJsonObject } from "geojson";
 import lakes from "./data/lakes.json";
+import { CHECK_PATH, PLANE_PATH } from "./marks";
 import {
   countryShapes,
   findPlace,
@@ -18,12 +19,8 @@ const START: L.LatLngBoundsExpression = [
   [25, -126],
   [54, -58],
 ];
-const MARK: Record<Kind, string> = {
-  airports:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>',
-  states: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 19 3 12.5l2.6-2.6 3.9 3.9 8.9-8.9L21 7.5z"/></svg>',
-  cities: "",
-};
+const icon = (path: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+const MARK: Record<Kind, string> = { airports: icon(PLANE_PATH), states: icon(CHECK_PATH), cities: "" };
 
 // Dot size matches .tm-dot in styles.css. It is the same before and after marking.
 const DOT = 18;

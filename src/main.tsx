@@ -2,25 +2,44 @@ import { createRoot } from "react-dom/client";
 import "leaflet/dist/leaflet.css";
 import "./styles.css";
 import App from "./App";
-import { parseTravels } from "./travels";
+import { parseTravels, type Travels } from "./travels";
 
-// On its own, the app is always editable. Inside the portfolio, data-travels names the published
-// file: visitors only look at it, and adding #edit to the address turns editing on.
+// On its own, the app is one editable map. Inside a website, data-travels names the file with the
+// owner's map, and the address picks what to show:
+//   maps.html         the owner's map, to look at
+//   maps.html#yours   the visitor's own map, kept in their browser
+//   maps.html#edit    the owner's map with editing on, to make the next published file
 const box = document.getElementById("travel-map")!;
-const source = box.dataset.travels;
+const { travels: source, owner = "the owner" } = box.dataset;
 
 async function start() {
-  if (!source) return createRoot(box).render(<App published={null} editable />);
-  window.addEventListener("hashchange", () => location.reload());
-  try {
-    const response = await fetch(source, { cache: "no-cache" });
-    if (!response.ok) throw new Error(`${response.status} for ${source}`);
-    const published = parseTravels(await response.text());
-    createRoot(box).render(<App published={published} editable={location.hash === "#edit"} />);
-  } catch (error) {
-    console.error(error);
-    box.textContent = "The map didn't load. Check your connection and refresh the page.";
-  }
+  const root = createRoot(box);
+  if (!source) return root.render(<App view="own" published={null} />);
+
+  let published: Travels | null = null;
+  const render = async () => {
+    const view = { "#yours": "own", "#edit": "edit" }[location.hash] as "own" | "edit" | undefined;
+    try {
+      if (view !== "own" && !published) {
+        const response = await fetch(source, { cache: "no-cache" });
+        if (!response.ok) throw new Error(`${response.status} for ${source}`);
+        published = parseTravels(await response.text());
+      }
+      root.render(
+        <App
+          key={view ?? "look"}
+          view={view ?? "look"}
+          published={view === "own" ? null : published}
+          owner={owner}
+        />,
+      );
+    } catch (error) {
+      console.error(error);
+      root.render(<p>The map didn't load. Check your connection and refresh the page.</p>);
+    }
+  };
+  window.addEventListener("hashchange", () => void render());
+  await render();
 }
 
 void start();

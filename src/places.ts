@@ -1,4 +1,4 @@
-import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import type { FeatureCollection, MultiPolygon, Polygon, Position } from "geojson";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import usAtlas from "us-atlas/states-10m.json";
@@ -23,9 +23,20 @@ export type Place = {
 
 type Shapes = FeatureCollection<Polygon | MultiPolygon, { name: string }>;
 
+/** Outlines that cross the date line carry on past 180 instead of jumping back across the map. */
+function unwrap(ring: Position[]): Position[] {
+  const crosses = ring.some(([lng], i) => i > 0 && Math.abs(lng - ring[i - 1][0]) > 180);
+  return crosses ? ring.map(([lng, lat]) => [lng < 0 ? lng + 360 : lng, lat]) : ring;
+}
+
 function shapes(atlas: unknown, object: string): Shapes {
   const topology = atlas as Topology<Record<string, GeometryCollection<{ name: string }>>>;
-  return feature(topology, topology.objects[object]) as Shapes;
+  const all = feature(topology, topology.objects[object]) as Shapes;
+  for (const { geometry } of all.features) {
+    if (geometry.type === "Polygon") geometry.coordinates = geometry.coordinates.map(unwrap);
+    else geometry.coordinates = geometry.coordinates.map((piece) => piece.map(unwrap));
+  }
+  return all;
 }
 
 const DC = "11";

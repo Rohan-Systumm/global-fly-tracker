@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { findPlace, KINDS, type Kind } from "./places";
+import { extract, isPng } from "./pngData";
 
 /** Ids of the places visited, oldest first. */
 export type Travels = Record<Kind, string[]>;
@@ -7,7 +8,7 @@ export type Travels = Record<Kind, string[]>;
 const KEY = "travels-v1";
 const DRAFT_KEY = "travels-draft-v1"; // edits to a published map, with the version they started from
 const OLD_AIRPORTS_KEY = "visited-airports-v1"; // from the first version of this app
-const NONE: Travels = { airports: [], states: [], cities: [] };
+export const NONE: Travels = { airports: [], states: [], cities: [] };
 
 const byKind = (fn: (kind: Kind) => string[]): Travels => ({
   airports: fn("airports"),
@@ -26,8 +27,15 @@ function clean(data: unknown): Travels {
   });
 }
 
-/** Reads saved data or a travels.json file. Throws if it isn't one. Drops ids the map doesn't know. */
+/** Reads saved data. Throws if it isn't a map. Drops ids the map doesn't know. */
 export const parseTravels = (text: string) => clean(JSON.parse(text));
+
+/** Reads a saved picture or a travels.json file. Throws if it holds no map. */
+export async function readFile(file: File): Promise<Travels> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const text = isPng(bytes) ? extract(bytes) : new TextDecoder().decode(bytes);
+  return parseTravels(text ?? "");
+}
 
 export const merge = (a: Travels, b: Travels) =>
   byKind((kind) => [...new Set([...a[kind], ...b[kind]])]);
@@ -66,7 +74,7 @@ function load(published: Travels | null): Travels {
   }
 }
 
-/** `published` is the map everyone sees, or null when the app runs on its own. */
+/** `published` is the owner's map that everyone sees, or null for a map that belongs to this browser. */
 export function useTravels(published: Travels | null, editable: boolean) {
   const [travels, setTravels] = useState(() => (published && !editable ? published : load(published)));
   const [saveFailed, setSaveFailed] = useState(false);

@@ -9,8 +9,9 @@ import {
   type Kind,
   type Place,
 } from "./places";
+import { drawPicture } from "./picture";
 import TravelMap from "./TravelMap";
-import { merge, parseTravels, useTravels, type Travels } from "./travels";
+import { merge, NONE, readFile, useTravels, type Travels } from "./travels";
 
 const TITLE: Record<Kind, string> = { airports: "Airports", states: "States", cities: "Cities" };
 const ONE: Record<Kind, string> = { airports: "Airport", states: "State", cities: "City" };
@@ -21,15 +22,34 @@ const HINT: Record<Kind, string> = {
   cities: "Click a city on the map to add it. Zoom in to see smaller ones.",
 };
 
-type Props = { published: Travels | null; editable: boolean };
+type Props = {
+  /** look: the owner's map, for visitors. edit: the same, being edited. own: this browser's map. */
+  view: "look" | "edit" | "own";
+  published: Travels | null;
+  /** Whose website the map is on, if it is on one. */
+  owner?: string;
+};
 
-export default function App({ published, editable }: Props) {
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export default function App({ view, published, owner }: Props) {
+  const editable = view !== "look";
+  const title = owner && view === "own" ? "Your map" : "Where I've been";
   const { travels, update, saveFailed } = useTravels(published, editable);
   const [mode, setMode] = useState<Kind>("airports");
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<{ place: Place } | null>(null);
-  const [message, setMessage] = useState<{ text: string; undo?: Place } | null>(null);
+  const [message, setMessage] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [drawing, setDrawing] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
 
   const results = useMemo(() => search(query), [query]);
   const visited = travels[mode].map((id) => findPlace(mode, id)!).reverse();
@@ -40,45 +60,64 @@ export default function App({ published, editable }: Props) {
     kind === "states" ? stateCount + provinceCount : travels[kind].length;
   const total = KINDS.reduce((sum, kind) => sum + travels[kind].length, 0);
 
-  const toggle = (place: Place) => {
-    const adding = !has(place);
+  const mark = (place: Place, adding: boolean) => {
     update((now) => {
       const others = now[place.kind].filter((id) => id !== place.id);
       return { ...now, [place.kind]: adding ? [...others, place.id] : others };
     });
-    setMessage({ text: `${adding ? "Added" : "Removed"} ${label(place)}`, undo: place });
+    setMessage({ text: `${adding ? "Added" : "Removed"} ${label(place)}`, undo: () => mark(place, !adding) });
   };
+
+  const toggle = (place: Place) => mark(place, !has(place));
 
   const show = (place: Place) => {
     setMode(place.kind);
     setTarget({ place });
   };
 
-  const download = () => {
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(travels, null, 2)], { type: "application/json" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "travels.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const savePicture = async () => {
+    setDrawing(true);
+    try {
+      save(await drawPicture(travels, box.current!), "travel-map.png");
+      setMessage({ text: "Saved travel-map.png. Load it here any time to carry on." });
+    } catch (error) {
+      console.error(error);
+      setMessage({ text: "The picture couldn't be made. Your places are still on the map." });
+    }
+    setDrawing(false);
   };
 
-  const restore = async (backup: File) => {
+  const saveFile = () =>
+    save(new Blob([JSON.stringify(travels, null, 2)], { type: "application/json" }), "travels.json");
+
+  const loadFile = async (chosen: File) => {
     try {
-      const saved = parseTravels(await backup.text());
-      update((now) => merge(now, saved));
-      setMessage({ text: "Backup restored. Places already on the map were kept." });
+      const loaded = await readFile(chosen);
+      update((now) => merge(now, loaded));
+      setMessage({ text: "Map loaded. Places you'd already marked were kept." });
     } catch {
-      setMessage({ text: "That file isn't a backup from this map. Nothing was changed." });
+      setMessage({
+        text: "That file has no saved map in it. Use the original PNG, because apps that resend pictures often strip the map out.",
+      });
     }
   };
 
+  const clear = () => {
+    const before = travels;
+    update(() => NONE);
+    setMessage({
+      text: "Map cleared",
+      undo: () => {
+        update((now) => merge(before, now));
+        setMessage({ text: "Your places are back" });
+      },
+    });
+  };
+
   return (
-    <div className="tm">
+    <div className="tm" ref={box}>
       <section className="tm-panel">
-        <h1>Where I've been</h1>
+        <h1>{title}</h1>
 
         <div className="tm-tabs" role="group" aria-label="Kind of place">
           {KINDS.map((kind) => (
@@ -145,34 +184,57 @@ export default function App({ published, editable }: Props) {
           )}
         </div>
 
-        {editable && <div className="tm-save">
-          {saveFailed ? (
-            <p role="alert">
-              This browser isn't letting the map save. Download a backup before you close the page.
-            </p>
-          ) : (
-            <p>
-              {published
-                ? "Only you see these edits until you publish the downloaded file."
-                : "Saved in this browser only."}
-            </p>
-          )}
-          <button onClick={download} disabled={total === 0}>
-            {published ? "Download travels.json" : "Download backup"}
-          </button>
-          <button onClick={() => file.current!.click()}>Restore</button>
-          <input
-            ref={file}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(e) => {
-              const backup = e.target.files?.[0];
-              e.target.value = ""; // so the same file can be picked again
-              if (backup) void restore(backup);
-            }}
-          />
-        </div>}
+        {view === "look" && (
+          <div className="tm-save">
+            <p>Been places too? Mark them on a map of your own.</p>
+            <a className="tm-main" href="#yours">
+              Add yours
+            </a>
+          </div>
+        )}
+        {editable && (
+          <div className="tm-save">
+            {saveFailed ? (
+              <p role="alert">
+                This browser isn't keeping your places. Save a PNG before you close the page.
+              </p>
+            ) : (
+              <p>
+                {view === "edit"
+                  ? "Only you see these edits until you publish travels.json."
+                  : "Kept in this browser. Nobody else can see it."}
+              </p>
+            )}
+            {view === "edit" && (
+              <button className="tm-main" onClick={saveFile}>
+                Download travels.json
+              </button>
+            )}
+            <button
+              className={view === "own" ? "tm-main" : ""}
+              onClick={() => void savePicture()}
+              disabled={total === 0 || drawing}
+            >
+              Save as PNG
+            </button>
+            <button onClick={() => file.current!.click()}>Load saved map</button>
+            <button onClick={clear} disabled={total === 0}>
+              Clear
+            </button>
+            {owner && <a href="#">Back to {owner}'s map</a>}
+            <input
+              ref={file}
+              type="file"
+              accept=".png,.json,image/png,application/json"
+              hidden
+              onChange={(e) => {
+                const chosen = e.target.files?.[0];
+                e.target.value = ""; // so the same file can be picked again
+                if (chosen) void loadFile(chosen);
+              }}
+            />
+          </div>
+        )}
       </section>
 
       <div className="tm-stage">
@@ -181,7 +243,7 @@ export default function App({ published, editable }: Props) {
           {message && (
             <p>
               {message.text}
-              {message.undo && <button onClick={() => toggle(message.undo!)}>Undo</button>}
+              {message.undo && <button onClick={message.undo}>Undo</button>}
             </p>
           )}
         </div>
